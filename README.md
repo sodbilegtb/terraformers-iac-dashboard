@@ -1,6 +1,6 @@
 # group05
 # Cloud Automation & Infrastructure as Code (IaC)
-## Sodbilegt 585235
+## Sodbilegt Barsbold 585235
 ## Tumennast
 
 
