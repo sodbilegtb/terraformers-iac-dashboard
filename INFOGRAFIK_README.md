@@ -10,10 +10,10 @@
 
 | Rolle | Verantwortlich |
 |---|---|
-| Recherche & wissenschaftliche Quellen | Sodoo |
-| Grafische Umsetzung der Infografik | Tnne |
-| Begleittext & Präsentation | Sodoo & Tnne (gemeinsam) |
-| GitLab-Workflow & Repository-Pflege | Tnne |
+| Recherche & wissenschaftliche Quellen | Sodbilegt Barsbold |
+| Grafische Umsetzung der Infografik | Tumennast Tumurbaatar |
+| Begleittext & Präsentation | Sodbilegt Barsbold & Tumennast Tumurbaatar (gemeinsam) |
+| GitLab-Workflow & Repository-Pflege | Tumennast Tumurbaatar |
 
 ---
 
