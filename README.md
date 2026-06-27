@@ -1,7 +1,7 @@
 # group05
 # Cloud Automation & Infrastructure as Code (IaC)
 ## Sodbilegt Barsbold 585235
-## Tumennast Tumurbaatar
+## Tumennast Tumurbaatar 588437
 
 
 ## Getting started
