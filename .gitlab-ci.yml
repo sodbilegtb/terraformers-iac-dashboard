@@ -1,0 +1,105 @@
+workflow:
+  rules:
+    # Merge Requests von Sodbilegt oder Tumennast nach main prufen
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" &&
+           ($CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Sodbilegt" ||
+            $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Tumennast") &&
+           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+    # Nach dem Merge soll main auch geprüft werden
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+    # Manuelles Starten in GitLab erlauben
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+    # Alles andere ignorieren
+    - when: never
+
+stages:
+  - validate
+
+validate_submission_files:
+  image: python:3.12-slim
+  stage: validate
+  script:
+    - |
+      python - <<'PY'
+      from pathlib import Path
+      import struct
+      import sys
+
+      print("Starte Prüfung der Projektabgabe...")
+      print("Workflow: Branches Sodbilegt und Tumennast werden über Merge Requests nach main geprüft.")
+
+      required_files = [
+          Path("README.md"),
+          Path("INFOGRAFIK_README.md"),
+      ]
+
+      for file in required_files:
+          if not file.exists():
+              print(f"FEHLER: Die Datei fehlt: {file}")
+              sys.exit(1)
+          print(f"OK: Datei gefunden: {file}")
+
+      readme_text = Path("INFOGRAFIK_README.md").read_text(encoding="utf-8")
+
+      required_sections = [
+          "Aufgabe #1",
+          "Aufgabe #2",
+          "Verwendete Quellen",
+          "Rollenverteilung",
+          "Infrastructure as Code",
+      ]
+
+      missing_sections = [
+          section for section in required_sections
+          if section not in readme_text
+      ]
+
+      if missing_sections:
+          print("FEHLER: Im Begleitdokument fehlen wichtige Abschnitte:")
+          for section in missing_sections:
+              print(f"- {section}")
+          sys.exit(1)
+
+      print("OK: Wichtige Abschnitte im Begleitdokument gefunden.")
+
+      infographic = Path("Terraformers_CloudInfographic_IaC.png")
+
+      if not infographic.exists():
+          print("HINWEIS: Die Infografik-PNG ist noch nicht vorhanden.")
+          print("Das ist aktuell erlaubt, weil die Infografik noch nicht final ist.")
+          sys.exit(0)
+
+      png_bytes = infographic.read_bytes()
+
+      if png_bytes[:8] != b"\x89PNG\r\n\x1a\n":
+          print("FEHLER: Die Infografik ist keine gültige PNG-Datei.")
+          sys.exit(1)
+
+      width, height = struct.unpack(">II", png_bytes[16:24])
+      print(f"Gefundene Bildgröße: {width} x {height} px")
+
+      if width < 1500 or height < 2000:
+          print("FEHLER: Die Infografik ist zu klein.")
+          print("Gefordert sind mindestens 1500 x 2000 px.")
+          sys.exit(1)
+
+      print("OK: Infografik erfüllt die Mindestgröße.")
+      print("Alle Prüfungen erfolgreich.")
+      PY
+  rules:
+    # Job läuft in Merge Requests von euren zwei Arbeitsbranches nach main
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" &&
+           ($CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Sodbilegt" ||
+            $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Tumennast") &&
+           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+    # Job läuft auf main nach dem Merge
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+    # Job kann manuell gestartet werden
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+    - when: never
