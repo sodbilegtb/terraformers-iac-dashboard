@@ -1,29 +1,27 @@
 workflow:
   rules:
-    # Merge Requests von Sodbilegt oder Tumennast nach main prüfen
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" &&
            ($CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Sodbilegt" ||
             $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Tumennast") &&
            $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 
-    # Nach dem Merge soll main auch geprüft werden
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-    # Manuelles Starten in GitLab erlauben
     - if: '$CI_PIPELINE_SOURCE == "web"'
 
-    # Alles andere ignorieren
     - when: never
 
 stages:
   - validate
 
 validate_submission_files:
-  image: python:3.12-slim
+  tags:
+    - macos
   stage: validate
   script:
+    - python3 --version
     - |
-      python - <<'PY'
+      python3 - <<'PY'
       from pathlib import Path
       import struct
       import sys
@@ -90,16 +88,13 @@ validate_submission_files:
       print("Alle Prüfungen erfolgreich.")
       PY
   rules:
-    # Job läuft in Merge Requests von euren zwei Arbeitsbranches nach main
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" &&
            ($CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Sodbilegt" ||
             $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Tumennast") &&
            $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 
-    # Job läuft auf main nach dem Merge
     - if: '$CI_COMMIT_BRANCH == "main"'
 
-    # Job kann manuell gestartet werden
     - if: '$CI_PIPELINE_SOURCE == "web"'
 
     - when: never
