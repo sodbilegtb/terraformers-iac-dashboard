@@ -4,50 +4,166 @@
 **Thema:** Infrastructure as Code (IaC) mit Terraform
 **Modul:** Cloud Computing – Projektarbeit Infografik
 
+# Begleitdokument zur Infografik „Cloud Automation & Infrastructure as Code (IaC)"
+
+**Kurs:** Cloud Computing · **Team:** Terraform · **Abgabe:** 17.Juli 2026
+
+**Teammitglieder:** Tumenast Tumurbaatar, Sodbilegt Barsbold
+
 ---
 
-## Rollenverteilung im Team
+## 1. Thema & Kurzbeschreibung der Infografik
+
+Die Infografik erklärt, wie Cloud-Infrastruktur mittels Infrastructure as Code (IaC)
+automatisiert, reproduzierbar und versioniert bereitgestellt wird. Sie beantwortet zwei
+Leitfragen: (1) Wie wird Infrastruktur automatisiert bereitgestellt — deklarativer vs.
+imperativer Ansatz, der vollständige Lebenszyklus (Write → Plan → Apply → Betrieb →
+Destroy), Idempotenz, Versionierung, CI/CD-Integration und GitOps? (2) Welche Tools
+kommen zum Einsatz?
+Terraform dient als zentrales Beispiel (HCL, Provider, State-Management, plan/apply),
+ergänzt um einen kompakten Vergleich mit AWS CloudFormation sowie eine Einordnung von
+OpenTofu, Pulumi und Ansible. Die icon-gestützte Darstellung kombiniert ein
+Workflow-Diagramm, ein kommentiertes HCL-Codebeispiel, belegte Nutzenaussagen mit
+Adoptionsstatistiken und eine Quellenleiste (Icons: Lucide, ISC-Lizenz). Zielgruppe sind Informatik-Studierende mit Cloud-Grundkenntnissen sowie
+Fachpublikum. Ziel ist die schnelle, fundierte Vermittlung eines komplexen DevOps-Themas
+auf einer einzigen, visuell klar strukturierten Seite.
+
+---
+
+## 2. Aufgabe #1 — Was ist eine Infografik?
+
+**Definition.** Eine Infografik ist eine visuelle Darstellung von Informationen, Daten oder Wissen, die darauf abzielt, komplexe Inhalte leicht verständlich und ansprechend zu präsentieren. Der Begriff setzt sich aus „Information“ und „Grafik“ zusammen und beschreibt das Ziel, Inhalte durch minimalen Texteinsatz und maximalen visuellem Fokus zu vermitteln. Infografiken werden häufig verwendet, um Daten zu visualisieren, Trends aufzuzeigen oder komplexe Zusammenhänge zu erklären. Sie finden Anwendung in nahezu allen Bereichen, von Bildung und Journalismus bis hin zu Marketing und Unternehmenskommunikation. Sie ermöglichen es dem Betrachter, Informationen schnell zu erfassen und zu verarbeiten, wodurch sie zu einem wertvollen Kommunikationsmittel geworden sind, insbesondere in der digitalen Welt.
+
+**Abgrenzung.**
+
+- *Poster:* Ein wissenschaftliches Poster ist meist textlastiger und dient als Hintergrund
+  für eine mündliche Präsentation auf Tagungen; die Infografik ist stärker visuell
+  verdichtet und funktioniert eigenständig.
+- *Präsentation:* verläuft linear über mehrere Folien und wird vorgetragen; die Infografik
+  fasst die Kernaussage auf einer Fläche zusammen, die „auf einen Blick" erfassbar ist.
+- *Reine Datenvisualisierung:* zeigt primär Daten (z. B. ein einzelnes Diagramm) zur
+  Exploration/Analyse; eine Infografik bettet Datenvisualisierungen in eine erklärende,
+  narrative Struktur ein und ergänzt Kontext und Text. Eine Datenvisualisierung kann Teil
+  einer Infografik sein, aber nicht umgekehrt.
+
+**Wissenschaftliche Merkmale.** Eine Infografik gilt als „wissenschaftlich", wenn sie
+(a) datenbasierte, korrekte und langlebige Aussagen trifft, (b) ihre Quellen direkt auf
+der Grafik nennt (Nachvollziehbarkeit zu den Grunddaten), (c) ein ausgewogenes
+Text-Bild-Verhältnis wahrt und (d) auf handwerkliche Korrektheit achtet (keine verzerrten
+Diagramme). Quellen und Daten sind das Fundament der Glaubwürdigkeit.
+
+**Ziel in Informatik/Cloud Computing.** In der Informatik eignen sich Infografiken, um
+abstrakte oder prozessuale Konzepte (Workflows, Architekturen, Tool-Vergleiche) greifbar
+zu machen. Sie sind das geeignete Medium, wenn ein komplexer Ablauf schnell überblickt,
+verglichen oder eingeordnet werden soll — etwa der Provisioning-Workflow von IaC — und
+weniger geeignet für vollständige, tiefe technische Referenzen.
+
+*Quellen zu Aufgabe #1:* Study.com, „What is an Infographic?"; MIK Group Glossar,
+„Was sind Infografiken"; KTDRR, „Elements of an Infographic or Data Visualization".
+
+---
+
+## 3. Aufgabe #2 — Auswahl & Begründung der Software
+
+**Infrage kommende Tools (Kurzvergleich).**
+
+- *Canva:* große Vorlagenbibliothek, einfache Bedienung, Echtzeit-Kollaboration,
+  Export PNG/PDF in Custom-Maßen, kostenlose Education-Lizenz.
+- *Figma:* höchste Designfreiheit/Pixelkontrolle, starke Kollaboration, steilere Lernkurve.
+- *Piktochart:* auf Infografiken spezialisiert, gute Vorlagen; freie Version eingeschränkt.
+- *Miro:* Whiteboard/Diagramme, weniger für druckreife Infografiken.
+- *PowerPoint:* verfügbar/vertraut, aber begrenzte Designfreiheit für Infografiken.
+- *Tableau:* stark bei interaktiver Datenvisualisierung, kein Infografik-Layout-Tool.
+
+**Begründung der Wahl.** Wir wählen **Canva**. Es ist über die
+kostenlose Education-Lizenz für Studierende gratis nutzbar. Echtzeit-Kollaboration
+erlaubt gleichzeitiges Arbeiten von 2–3 Personen mit Kommentaren. Der Export liefert
+PNG und PDF in frei definierbaren Maßen, sodass exakt 1500 × 2000 px erreichbar sind.
+Die große Vorlagen- und Icon-Bibliothek beschleunigt ein professionelles Layout.
+Grundlegende Datenvisualisierung (Diagramme) ist integriert. (6) Die flache Lernkurve
+passt zum knappen Projektzeitrahmen. Gegenüber Figma sparen wir Einarbeitungszeit,
+gegenüber Piktochart gewinnen wir Flexibilität. Für Code-Blöcke setzen wir eine
+Monospace-Schrift und ein Codebild ein. Farbschema und Kontraste lassen sich exakt
+über Hex-Werte steuern. Damit erfüllt Canva alle Kriterien: Kollaboration, Export,
+Vorlagen, Datenintegration, Designfreiheit und Kosten.
+
+**Erwartete Herausforderungen.** Präzises Ausrichten/Abstände können in Canva fummelig
+sein; die freie Version hat Limits bei Uploads/Assets; Syntax-Highlighting für Code muss
+manuell oder als Bild gelöst werden; versehentliche Layout-Verschiebungen erfordern die
+Versionshistorie; einheitliche Typografie/Farben müssen im Team diszipliniert gehalten
+werden.
+
+**Organisation der Teamarbeit.**
+
+- *Tumennast — Recherche & Inhalt:* recherchiert Quellen (HashiCorp-Doku, AWS-Whitepaper,
+  IEEE/ACM-Paper), verfasst Kerntexte, sichert Zitate/Statistiken.
+- *Tumennast  — Grafik/Design:* setzt Layout, Farbschema, Workflow-Diagramm und Codeblock
+  um, achtet auf visuelle Hierarchie und Lesbarkeit (Kontrast ≥ 4,5:1).
+- *Tumennast — Text/Präsentation & QA:* redigiert Texte, erstellt Sprechernotizen,
+  koordiniert Feedback, prüft Quellen und Konsistenz.
+
+**GitLab-Workflow.** Repository mit `README.md`, Ordner `/assets` (Exporte) und `/notes`.
+Arbeit in Feature-Branches (z. B. `feature/workflow-diagramm`), Änderungen über
+**Merge Requests** mit mindestens einem Review; `main` ist geschützt (nur via MR).
+Issues bilden Aufgaben ab; die Historie dient als Audit-Trail.
+
+---
+
+## 4. Verwendete Quellen
+
+1. Bissantz – **Was ist eine Infografik?**  
+   https://www.bissantz.de/lexikon/was-ist-eine-infografik/
+
+2. HashiCorp Developer – **Overview of the Core Terraform Workflow**  
+   https://developer.hashicorp.com/terraform/intro/core-workflow
+
+3. HashiCorp Developer – **Backend Type: s3**  
+   https://developer.hashicorp.com/terraform/language/backend/s3
+
+4. Amazon Web Services – **What is Infrastructure as Code?**  
+   https://aws.amazon.com/what-is/iac/
+
+5. AWS Prescriptive Guidance – **Using Terraform as an Infrastructure as Code Tool for AWS**  
+   https://docs.aws.amazon.com/prescriptive-guidance/latest/choose-iac-tool/terraform.html
+
+6. Artac, M.; Borovsak, T.; Di Nitto, E.; Guerriero, M.; Tamburri, D. A. (2017).  
+   **DevOps: Introducing Infrastructure-as-Code.**  
+   2017 IEEE/ACM 39th International Conference on Software Engineering Companion (ICSE-C).  
+   DOI: https://doi.org/10.1109/ICSE-C.2017.162
+
+7. Rahman, A.; Mahdavi-Hezaveh, R.; Williams, L. (2019).  
+   **A Systematic Mapping Study of Infrastructure as Code Research.**  
+   Information and Software Technology, Volume 108.  
+   DOI: https://doi.org/10.1016/j.infsof.2018.12.006
+
+8. Cloud Native Computing Foundation (CNCF) – **Annual Survey Reports**  
+   https://www.cncf.io/reports/cncf-annual-survey-2024/
+
+---
+
+## 5. Aufgabenverteilung im Team
 
 | Rolle | Verantwortlich |
 |---|---|
-| Recherche & wissenschaftliche Quellen | Sodbilegt Barsbold |
-| Grafische Umsetzung der Infografik | Tumennast Tumurbaatar |
-| Begleittext & Präsentation | Sodbilegt Barsbold & Tumennast Tumurbaatar (gemeinsam) |
-| GitLab-Workflow & Repository-Pflege | Tumennast Tumurbaatar |
-
+| Recherche & wissenschaftliche Quellen | Sodoo % Tnne|
+| Grafische Umsetzung der Infografik | Tnne |
+| Begleittext & Präsentation | Sodoo & Tnne (gemeinsam) |
+| GitLab-Workflow & Repository-Pflege | Tnne |
 ---
 
-## Aufgabe #1 – Was ist eine Infografik?
+## 6. Kurze Reflexion (Entwurf — bitte an eure Erfahrung anpassen)
 
-### Definition
-Eine **Infografik** ist eine zielgerichtete visuelle Darstellung, die Daten, Konzepte und Zusammenhänge mithilfe von Icons, Illustrationen, Diagrammen und knappem Text in einem einzigen, in sich geschlossenen Bild vermittelt. Sie soll komplexe Sachverhalte schnell erfassbar, klar strukturiert und ansprechend transportieren (Venngage, 2024; punktweiss, 2023).
+**Was war herausfordernd?** Die größte Herausforderung war die Reduktion: ein komplexes,
+mehrschichtiges Thema (deklarativer Workflow, State, Idempotenz, GitOps, Tool-Vergleich)
+auf eine einzige, „auf einen Blick" lesbare Seite zu verdichten, ohne fachliche Korrektheit
+zu verlieren. Ebenso anspruchsvoll waren das ausgewogene Text-Bild-Verhältnis und die
+lesbare Darstellung von HCL-Code innerhalb eines Grafik-Layouts.
 
-### Abgrenzung zu verwandten Formaten
-- **Datenvisualisierung** ist der Oberbegriff – jede Infografik ist eine Form der Datenvisualisierung, aber nicht jede Datenvisualisierung (z. B. ein einzelnes Balkendiagramm) ist eine Infografik. Infografiken kombinieren mehrere Visualisierungen zu einer Erzählung.
-- **Wissenschaftliches Poster** ist umfangreicher, folgt einem festen IMRaD-Schema (Introduction, Methods, Results, Discussion) und unterstützt eine mündliche Präsentation in Postersessions (HTW Berlin, 2024). Infografiken sind kürzer, narrativer und stehen für sich allein.
-- **Präsentation** läuft sequenziell über mehrere Folien und ist auf einen Sprecher angewiesen; eine Infografik vermittelt ihre Kernbotschaft auf einen Blick und ohne Vortrag.
+**Was haben wir über Cloud Computing gelernt?** Moderne Cloud-Infrastruktur wird nicht
+mehr manuell „geklickt", sondern als Code beschrieben, versioniert und automatisiert
+bereitgestellt. Besonders eingeprägt haben sich der deklarative Zielzustands-Ansatz, die
+Rolle des State bei der Drift-Erkennung, das Prinzip der Idempotenz sowie die Einbettung
+in GitOps/CI/CD. Der Vergleich Terraform vs. CloudFormation hat den Trade-off zwischen
+Multi-Cloud-Flexibilität und tiefer Anbieter-Integration verdeutlicht.
 
-### Merkmale einer „wissenschaftlichen" Infografik
-Wissenschaftlich wird eine Infografik durch (1) belegte, zitierbare **Quellen**, (2) **korrekte Daten** mit Skalen, Einheiten und Bezugszeitraum, (3) ein ausgewogenes Verhältnis von **Text und Visualisierung** sowie (4) Designprinzipien wie Tuftes *data-ink ratio*, klare visuelle Hierarchie und Minimalismus (eCampus Ontario, 2023; Tableau, 2024). Konsistenz, Genauigkeit und Klarheit gelten als die drei Kernprinzipien.
 
-### Ziel im Cloud Computing
-Im Cloud-/IT-Umfeld sind Themen oft abstrakt (verteilte Systeme, automatisierte Prozesse, mehrstufige Workflows). Eine Infografik ist hier geeignet, wenn ein Konzept in **einem Bild** vermittelt werden soll – etwa der Terraform-Workflow oder das Zusammenspiel von Provider, State und Ressourcen. Sie ergänzt Whitepapers und Dokumentation als didaktisches Einstiegsmedium.
-
----
-
-## Aufgabe #2 – Auswahl & Begründung der Software
-
-**Gewähltes Tool: Canva.**
-
-Canva wurde gewählt, weil es browserbasiert läuft und damit ohne Installation auf jedem Rechner im Team verfügbar ist. Die Plattform bietet eine große Bibliothek an wissenschaftlich verwendbaren Infografik-Vorlagen, Icons und Illustrationen, was die grafische Umsetzung deutlich beschleunigt. Die **Echtzeit-Kollaboration** mit Kommentaren erlaubt es Sodbilegt und Tumennast, parallel zu arbeiten und Feedback direkt im Dokument zu hinterlassen. Canva exportiert nativ in **PDF und PNG** mit hoher Auflösung (über 1500 × 2000 px), was die formale Abgabevorgabe erfüllt. Im Vergleich zu Figma ist die Lernkurve flacher; im Vergleich zu PowerPoint ist die Designfreiheit deutlich größer. **Herausforderungen** sehen wir bei der konsistenten Typografie über alle Sektionen hinweg, bei der Einbindung exakter technischer Diagramme (Workflow-Pfeile, State-Beziehungen) sowie beim Versionsmanagement – Canva ersetzt keinen Git-Workflow. Wir lösen das, indem wir Zwischenstände als PNG exportieren und in **GitLab (main)** committen. Die Aufgabenverteilung erfolgt über GitLab-Issues, Feedback über Merge-Request-Kommentare; finales Layout wird in einer gemeinsamen Review-Session abgestimmt.
-
----
-
-## Verwendete Quellen (Auswahl)
-
-1. eCampus Ontario (2023). *Infographics – Principles of Scientific Communication*. https://ecampusontario.pressbooks.pub/scientificcommunication/chapter/infographics/
-2. Tableau (2024). *Handbuch zur Datenvisualisierung*. https://www.tableau.com/de-de/learn/articles/data-visualization
-3. punktweiss (2023). *Infografik, Datenvisualisierung und wissenschaftliche Grafik*. https://www.punktweiss.de/infografik-datenvisualisierung-wissenschaftliche-grafik
-4. HashiCorp (2024). *What is Infrastructure as Code with Terraform?* https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code
-5. AWS Prescriptive Guidance (2024). *Using Terraform as an IaC tool for the AWS Cloud*. https://docs.aws.amazon.com/prescriptive-guidance/latest/choose-iac-tool/terraform.html
-6. Computer Weekly (2024). *Was ist Infrastructure as Code (IaC)?* https://www.computerweekly.com/de/definition/Infrastructure-as-Code-IAC
