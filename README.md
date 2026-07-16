@@ -1,95 +1,268 @@
-# group05
-# Cloud Automation & Infrastructure as Code (IaC)
-## Sodbilegt Barsbold 585235
-## Tumennast Tumurbaatar 588437
+# Containerized IaC Dashboard mit Terraform, EC2, ECR, S3, ALB und GitLab CI/CD
+
+**Team Terraformers** · Modul Cloud Computing · Deep Dive Practical Task
+
+| Name | Matrikelnummer |
+|---|---|
+| Sodbilegt Barsbold | 585235 |
+| Tumennast Tumurbaatar | 588437 |
 
 
-## Getting started
+## 1. Projektübersicht
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Dieses Projekt zeigt, wie eine komplette Cloud-Infrastruktur ohne einen einzigen Klick in der AWS Console entsteht. Alles wird als Code beschrieben (Terraform) und über GitLab CI/CD automatisiert deployed.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Die sichtbare Demo ist ein kleines Dashboard im Browser. Die App selbst ist bewusst einfach gehalten – sie ist nur der Beweis, dass die Infrastruktur funktioniert. Das eigentliche Thema ist **Infrastructure as Code**.
 
-## Add your files
+Was passiert bei einem Push ins Repository:
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+1. Terraform wird validiert.
+2. Das ECR Repository wird erstellt (falls es noch nicht existiert).
+3. Ein Docker-Image der App wird gebaut und nach Amazon ECR gepusht.
+4. Terraform plant und erstellt die komplette Infrastruktur: VPC, Subnets, Security Groups, IAM, S3, zwei EC2-Instanzen, Application Load Balancer und ein CloudWatch Dashboard.
+5. Ein Smoke Test prüft, ob `/health` über den Load Balancer erreichbar ist.
+6. Nach der Demo räumt `terraform destroy` alles wieder auf.
 
+## 2. Architektur
+
+```text
+Developer Push
+     |
+     v
+GitLab CI/CD Pipeline
+     |
+     |-- Terraform validate
+     |-- ECR bootstrap
+     |-- Docker image build + push to ECR
+     |-- Terraform plan
+     |-- Terraform apply (manuell)
+     |-- Smoke test
+     |
+     v
+AWS Cloud (eu-central-1)
+     |
+     |-- VPC (10.0.0.0/16)
+     |-- 2 Public Subnets (2 AZs)
+     |-- Internet Gateway + Route Table
+     |-- Security Groups (ALB: 80 offen, EC2: 80 nur vom ALB)
+     |-- Application Load Balancer + Target Group (/health)
+     |-- 2 EC2 Instances (t3.micro, Docker via User Data)
+     |-- Amazon ECR (Docker Image)
+     |-- S3 Bucket (config.json)
+     |-- IAM Role / Instance Profile (minimale Rechte)
+     |-- CloudWatch Dashboard
+     |
+     v
+Browser: http://<alb-dns-name>
 ```
-cd existing_repo
-git remote add origin https://gitlab.rz.htw-berlin.de/cloud-computing/2026_sose/group05/group05.git
-git branch -M main
-git push -uf origin main
+
+**Traffic-Fluss:** Browser → ALB (Port 80) → EC2-Instanzen (Port 80) → Docker-Container (Port 3000).
+
+**Beim EC2-Start (User Data):** Docker installieren → `config.json` aus S3 laden → bei ECR anmelden → Image pullen → Container mit Instance-Metadaten als Environment Variables starten.
+
+Details und Begründungen der technischen Entscheidungen: [docs/architecture.md](docs/architecture.md)
+
+## 3. Warum passt das zu Infrastructure as Code?
+
+Jede einzelne AWS-Ressource in diesem Projekt existiert nur, weil sie in einer `.tf`-Datei beschrieben ist. Das bringt drei konkrete Vorteile, die wir in der Demo auch zeigen können:
+
+**Reproduzierbarkeit:** `terraform apply` baut die identische Umgebung jederzeit neu auf – bei uns in unter 7 Minuten. Kein "bei mir hat es funktioniert", keine vergessenen Klicks.
+
+**Versionierbarkeit:** Die Infrastruktur liegt in Git. Jede Änderung (z. B. eine neue Security-Group-Regel) ist ein Commit mit Diff, Review und Historie.
+
+**Aufräumbarkeit:** `terraform destroy` entfernt alles rückstandslos. Ohne IaC müsste man jede Ressource einzeln in der Console suchen und löschen – und würde garantiert etwas vergessen (= Kosten).
+
+## 4. Repository-Struktur
+
+```text
+group05/
+├── README.md
+├── .gitlab-ci.yml              # CI/CD Pipeline
+├── app/                        # Dashboard Web-App (Node.js/Express)
+│   ├── Dockerfile
+│   ├── package.json
+│   └── src/server.js
+├── infra/
+│   ├── bootstrap/ecr/          # Schritt 1: nur ECR (muss vor dem Image-Push existieren)
+│   └── platform/               # Schritt 2: VPC, EC2, ALB, S3, IAM, CloudWatch
+└── docs/
+    ├── architecture.md         # Architektur + Begründung der Entscheidungen
+    ├── screenshots/            # Nachweise für die Abgabe
+    └── presentation-notes.md   # 5–10 Minuten Präsentationsleitfaden
 ```
 
-## Integrate with your tools
+**Warum zwei Terraform-Bereiche?** Das ECR Repository muss existieren, *bevor* die Pipeline das Docker-Image pushen kann. Und die Plattform (EC2 User Data) braucht wiederum die Image-URI. Deshalb: erst `bootstrap/ecr`, dann Image-Push, dann `platform` mit `-var="image_uri=..."`.
 
-- [ ] [Set up project integrations](https://gitlab.rz.htw-berlin.de/cloud-computing/2026_sose/group05/group05/-/settings/integrations)
+## 5. Voraussetzungen
 
-## Collaborate with your team
+- AWS Account mit einem IAM User (Access Key) für Terraform/Pipeline
+- Terraform >= 1.5
+- Docker
+- AWS CLI v2 (`aws configure` lokal ausgeführt)
+- GitLab-Projekt mit Runner (shared Runner reicht)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+**Wichtig: AWS Credentials gehören niemals in den Code!** Lokal kommen sie aus `~/.aws/credentials`, in GitLab aus den CI/CD-Variablen (masked).
 
-## Test and Deploy
+## 6. Lokales Deployment (Schritt für Schritt)
 
-Use the built-in continuous integration in GitLab.
+### Schritt 1: ECR erstellen
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+cd infra/bootstrap/ecr
+terraform init
+terraform validate
+terraform plan
+terraform apply
+terraform output -raw ecr_repository_url
+# z.B. 123456789012.dkr.ecr.eu-central-1.amazonaws.com/terraformers-dashboard
+```
 
-***
+### Schritt 2: Docker-Image bauen und pushen
 
-# Editing this README
+```bash
+ECR_URL=$(terraform output -raw ecr_repository_url)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+aws ecr get-login-password --region eu-central-1 \
+  | docker login --username AWS --password-stdin $ECR_URL
 
-## Suggestions for a good README
+cd ../../..
+docker build -t terraformers-dashboard:v1 ./app
+docker tag terraformers-dashboard:v1 $ECR_URL:v1
+docker push $ECR_URL:v1
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Schritt 3: Plattform deployen
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+cd infra/platform
+terraform init
+terraform validate
+terraform plan -var="image_uri=$ECR_URL:v1"
+terraform apply -var="image_uri=$ECR_URL:v1"
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Dauert ca. 3–5 Minuten. Danach brauchen die EC2-Instanzen noch 2–3 Minuten zum Booten (Docker-Installation, Image-Pull).
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Schritt 4: Demo öffnen
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+terraform output -raw alb_url
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+URL im Browser öffnen. Mehrfach aktualisieren → die Instance ID wechselt, weil der ALB die Anfragen auf beide Instanzen verteilt.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Schritt 5: Smoke Test
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+curl $(terraform output -raw alb_url)/health
+# {"status":"ok","service":"terraformers-dashboard","managed_by":"terraform"}
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Schritt 6: Aufräumen
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```bash
+terraform destroy -var="image_uri=$ECR_URL:v1"
+cd ../bootstrap/ecr
+terraform destroy
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 7. GitLab CI/CD
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Die Pipeline hat sieben Stages:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```text
+validate → bootstrap-ecr → build-image → plan-platform → apply-platform → smoke-test → destroy-platform
+```
 
-## License
-For open source projects, say how it is licensed.
+- `apply-platform` und `destroy-platform` sind **manuelle** Jobs – nichts wird unbeabsichtigt erstellt oder gelöscht.
+- Das Image wird mit `$CI_COMMIT_SHORT_SHA` getaggt, nicht nur mit `latest`. So ist nachvollziehbar, welcher Commit deployed ist.
+- Der Terraform State liegt im GitLab-managed Terraform State (http backend) – so teilen sich alle Pipeline-Jobs denselben State.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**Benötigte CI/CD-Variablen** (Settings → CI/CD → Variables, alle als *masked* markieren):
+
+| Variable | Wert |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | Access Key des IAM Users |
+| `AWS_SECRET_ACCESS_KEY` | Secret Key des IAM Users |
+| `AWS_DEFAULT_REGION` | `eu-central-1` |
+| `AWS_ACCOUNT_ID` | optional, nur zur Anzeige |
+
+**Fallback:** Falls der GitLab Runner nicht funktioniert, kann das komplette Deployment lokal durchgeführt werden (Abschnitt 6). Die Pipeline-Datei dokumentiert den Ablauf trotzdem vollständig – Screenshots der lokalen Ausführung dienen dann als Nachweis.
+
+## 8. Wichtige Terraform Outputs
+
+| Output | Bereich | Bedeutung |
+|---|---|---|
+| `ecr_repository_url` | bootstrap/ecr | Ziel für `docker push` |
+| `alb_url` | platform | URL des Browser-Dashboards |
+| `cloudwatch_dashboard_name` | platform | Name des Monitoring-Dashboards |
+| `s3_config_bucket_name` | platform | Bucket mit der `config.json` |
+
+## 9. Screenshots für die Abgabe
+
+Diese Screenshots legen wir in `docs/screenshots/` ab:
+
+1. GitLab Pipeline – alle Stages grün (Übersichtsseite)
+2. Job-Log von `build-image` mit erfolgreichem `docker push`
+3. Job-Log von `apply-platform` mit `Apply complete!`
+4. Job-Log von `smoke-test` mit erfolgreichem Health Check
+5. ECR Console – Repository mit Image und Commit-SHA-Tag
+6. EC2 Console – zwei laufende Instanzen in zwei AZs
+7. Target Group – zwei Targets im Status *healthy*
+8. Browser-Dashboard – einmal pro Instance ID (zwei Screenshots, zeigt Load Balancing)
+9. `curl .../health` Ausgabe im Terminal
+10. S3 Console – Bucket mit `config.json`
+11. CloudWatch Dashboard mit Metriken nach ein paar Refreshes
+12. Terminal: `terraform destroy` mit `Destroy complete!`
+
+## 10. Troubleshooting
+
+**Targets werden nicht healthy:**
+Meist braucht es einfach 2–3 Minuten (Docker-Installation + Image-Pull). Danach prüfen: Läuft der Container? (`/var/log/user-data.log` via EC2 Console → Instanz → Monitoring/Logs bzw. Serial Console). Stimmen Security Group (EC2 erlaubt 80 vom ALB), Target-Group-Port (80) und Health-Check-Pfad (`/health`)?
+
+**EC2 kann Image nicht aus ECR pullen:**
+IAM Role prüfen (ECR-Read-Rechte), Internetzugriff prüfen (Public Subnet + IGW + Route), und ob die `image_uri` exakt stimmt (inkl. Tag).
+
+**`docker push` schlägt in der Pipeline fehl:**
+Existiert das ECR Repository (lief `bootstrap-ecr`)? Sind die AWS-Variablen in GitLab gesetzt und nicht auf *protected* beschränkt, während der Branch unprotected ist?
+
+**`terraform apply` schlägt mit Namenskonflikt fehl:**
+Es existieren noch Ressourcen aus einem früheren Lauf mit anderem State. Alte Ressourcen in der Console löschen oder vorher sauber `terraform destroy` ausführen.
+
+**Dashboard zeigt "Keine Config aus S3 geladen":**
+`config.json` existiert im Bucket? IAM Policy erlaubt `s3:GetObject`? Log auf der Instanz prüfen: `/var/log/user-data.log`.
+
+**Smoke Test schlägt fehl, obwohl das Dashboard funktioniert:**
+Der Test läuft direkt nach dem Apply – die 30 Versuche à 10 Sekunden sollten reichen, sonst Job einfach mit *Retry* neu starten.
+
+## 11. Kosten und Cleanup
+
+Verwendet werden nur kleine Ressourcen: 2× t3.micro, ein ALB, S3 (wenige Bytes), ECR (ein kleines Image), CloudWatch Dashboard. Läuft die Demo nur wenige Stunden, bleiben die Kosten im Cent-Bereich (der ALB ist mit ~0,03 $/h der größte Posten).
+
+**Wichtig:** Direkt nach der Präsentation aufräumen:
+
+```bash
+cd infra/platform
+terraform destroy -var="image_uri=<ecr-url>:<tag>"
+
+cd ../bootstrap/ecr
+terraform destroy
+```
+
+Oder in GitLab den manuellen Job `destroy-platform` starten. Dank `force_destroy` (S3) und `force_delete` (ECR) läuft der Destroy auch mit vorhandenen Objekten/Images sauber durch.
+
+## 12. Reflexion
+
+**Was schwierig war:**
+Das Henne-Ei-Problem zwischen ECR und der Plattform hat uns anfangs Kopfzerbrechen bereitet: Das Image muss existieren, bevor EC2 startet, aber ECR muss existieren, bevor das Image gepusht werden kann. Die Aufteilung in zwei Terraform-Bereiche hat das sauber gelöst. Ebenfalls tricky: Die Debugging-Schleife bei User Data ist langsam – jeder Fehler bedeutet Instanz neu erstellen und wieder 2–3 Minuten warten. Das Log unter `/var/log/user-data.log` war dabei unser wichtigstes Werkzeug. Und in der Terraform-Template-Datei mussten wir aufpassen, dass Shell-Variablen nicht mit der `${...}`-Syntax von Terraform kollidieren.
+
+**Was wir gelernt haben:**
+Wie viel implizites Wissen in "mal eben in der Console zusammenklicken" steckt – und wie viel davon Terraform explizit und nachvollziehbar macht. Wie IAM Roles, Instance Profiles und minimale Rechte zusammenspielen. Warum ein ALB zwei AZs braucht und wie Health Checks das Routing steuern. Und dass eine CI/CD-Pipeline mit manuellen Gates (apply/destroy) genau die richtige Balance zwischen Automatisierung und Kontrolle ist.
+
+## 13. Team
+
+| | Aufgaben |
+|---|---|
+| **Sodbilegt** | Terraform-Struktur, VPC/EC2/ALB/IAM, GitLab CI/CD, technische README, Demo-Test |
+| **Tumennast** | Dashboard-UI, Architekturdiagramm, Screenshots, Präsentationsstruktur, Reflexion |
+| **Gemeinsam** | Testing, Fehleranalyse, Präsentation, Repository-Pflege |

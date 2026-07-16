@@ -1,0 +1,12 @@
+{
+  "name": "terraformers-dashboard",
+  "version": "1.0.0",
+  "description": "Kleines Dashboard als sichtbarer Nachweis der Terraform-Infrastruktur",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
