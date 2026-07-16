@@ -145,10 +145,10 @@ Issues bilden Aufgaben ab; die Historie dient als Audit-Trail.
 
 | Rolle | Verantwortlich |
 |---|---|
-| Recherche & wissenschaftliche Quellen | Sodoo & Tnne|
-| Grafische Umsetzung der Infografik | Tnne |
-| Begleittext & Präsentation | Sodoo & Tnne (gemeinsam) |
-| GitLab-Workflow & Repository-Pflege | Tnne |
+| Recherche & wissenschaftliche Quellen | Sodbilegt Basbold & Tumennast Tumurbaatar|
+| Grafische Umsetzung der Infografik | Tumennast Tumurbaatar |
+| Begleittext & Präsentation |  Sodbilegt Basbold & Tumennast Tumurbaatar (gemeinsam) |
+| GitLab-Workflow & Repository-Pflege | Tumennast Tumurbaatar |
 ---
 
 ## 6. Kurze Reflexion
