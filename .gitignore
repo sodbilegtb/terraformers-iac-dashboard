@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# GitLab-Runner-Arbeitsverzeichnis (lokaler Mac-Runner)
+builds/
+
+# Terraform - State enthaelt Secrets, NIEMALS committen!
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.tfplan
+backend_override.tf
+*.tfvars
+!*.auto.tfvars.example
+.terraform.lock.hcl
+
+# Node.js
+node_modules/
+
+# Logs
+*.log
