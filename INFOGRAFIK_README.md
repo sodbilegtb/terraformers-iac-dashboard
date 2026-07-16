@@ -1,6 +1,6 @@
-# Team Terraformers – Cloud Infographic Projekt
+# Team Terraform – Cloud Infografik Projekt
 
-**Teammitglieder:** Sodbilegt, Tumennast
+**Teammitglieder:** Sodbilegt Barsbold, Tumennast Tumurbaatar
 **Thema:** Infrastructure as Code (IaC) mit Terraform
 **Modul:** Cloud Computing – Projektarbeit Infografik
 
