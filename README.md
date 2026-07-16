@@ -8,7 +8,7 @@
 | Tumennast Tumurbaatar | 588437 |
 
 
-## 1. Projektübersicht
+## 1. Projektübersicht 
 
 Dieses Projekt zeigt, wie eine komplette Cloud-Infrastruktur ohne einen einzigen Klick in der AWS Console entsteht. Alles wird als Code beschrieben (Terraform) und über GitLab CI/CD automatisiert deployed.
 
