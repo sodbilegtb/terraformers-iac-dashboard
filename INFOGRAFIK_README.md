@@ -145,7 +145,7 @@ Issues bilden Aufgaben ab; die Historie dient als Audit-Trail.
 
 | Rolle | Verantwortlich |
 |---|---|
-| Recherche & wissenschaftliche Quellen | Sodoo % Tnne|
+| Recherche & wissenschaftliche Quellen | Sodoo & Tnne|
 | Grafische Umsetzung der Infografik | Tnne |
 | Begleittext & Präsentation | Sodoo & Tnne (gemeinsam) |
 | GitLab-Workflow & Repository-Pflege | Tnne |
