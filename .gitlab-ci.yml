@@ -1,0 +1,285 @@
+# Team Terraformers - CI/CD Pipeline
+#
+# WICHTIG: Diese Pipeline laeuft auf unserem eigenen GitLab Runner
+# (Shell Executor, Tag "aws"), weil das HTW-GitLab keine aktiven
+# Shared Runners hat. Der Runner ist eine EC2-Instanz, die selbst per
+# Terraform erstellt wird (infra/runner/) und per IAM Role auf AWS
+# zugreift - deshalb sind KEINE AWS Access Keys in GitLab noetig.
+#
+# Kombiniert:
+#  1) Abgabe-Checks (Infografik, Begleitdokument) - laufen auch in Merge Requests
+#  2) Terraform/Deployment-Pipeline - laeuft nur auf main oder bei manuellem Web-Start
+#
+# Branch-Workflow:
+#   Feature-Branches "Sodbilegt" und "Tumennast" -> Merge Request nach main.
+#   MR-Pipeline prueft nur (validate). Deployment erst nach dem Merge auf main.
+#
+# AWS-Zugriff: ueber die IAM Role der Runner-Instanz.
+# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY NICHT als CI-Variablen setzen -
+# sie wuerden die IAM Role ueberschreiben. Credentials niemals im Code!
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" &&
+           ($CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Sodbilegt" ||
+            $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME == "Tumennast") &&
+           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+# Alle Jobs laufen auf unserem eigenen EC2-Runner (Tag "aws")
+default:
+  tags:
+    - aws
+
+stages:
+  - validate
+  - bootstrap-ecr
+  - build-image
+  - plan-platform
+  - apply-platform
+  - smoke-test
+  - destroy-platform
+
+variables:
+  AWS_DEFAULT_REGION: eu-central-1
+  ECR_REPO_NAME: terraformers-dashboard
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  # GitLab-managed Terraform State (http backend) per Env-Variablen.
+  # So teilen sich alle Pipeline-Jobs denselben State - unabhaengig vom
+  # frisch geklonten Build-Verzeichnis des Runners.
+  TF_HTTP_USERNAME: gitlab-ci-token
+  TF_HTTP_PASSWORD: $CI_JOB_TOKEN
+  TF_HTTP_LOCK_METHOD: POST
+  TF_HTTP_UNLOCK_METHOD: DELETE
+  TF_HTTP_RETRY_WAIT_MIN: "5"
+
+# Deployment-Jobs laufen NICHT in MR-Pipelines - nur auf main oder per Web-Start
+.deploy-rules:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "web"'
+
+.deploy-rules-manual:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "web"'
+      when: manual
+      allow_failure: true
+
+# Basis fuer alle Terraform-Jobs.
+# PATH-Export: der Runner-Dienst kennt Homebrew-Pfade sonst evtl. nicht.
+.terraform-base:
+  before_script:
+    - export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+    - terraform -version
+    - cd $TF_DIR
+    - printf 'terraform {\n  backend "http" {}\n}\n' > backend_override.tf
+    - export TF_HTTP_ADDRESS="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/${TF_STATE_NAME}"
+    - export TF_HTTP_LOCK_ADDRESS="${TF_HTTP_ADDRESS}/lock"
+    - export TF_HTTP_UNLOCK_ADDRESS="${TF_HTTP_ADDRESS}/lock"
+    - terraform init
+
+# ---------------------------------------------------------------
+# 1a) Abgabe-Check: Begleitdokument + Infografik
+#     (laeuft auch in MR-Pipelines von Sodbilegt/Tumennast)
+# ---------------------------------------------------------------
+validate_submission_files:
+  stage: validate
+  script:
+    - python3 --version
+    - |
+      python3 - <<'PY'
+      from pathlib import Path
+      import struct
+      import sys
+
+      print("Starte Prüfung der Projektabgabe...")
+      print("Workflow: Branches Sodbilegt und Tumennast werden über Merge Requests nach main geprüft.")
+
+      required_files = [
+          Path("README.md"),
+          Path("INFOGRAFIK_README.md"),
+      ]
+
+      for file in required_files:
+          if not file.exists():
+              print(f"FEHLER: Die Datei fehlt: {file}")
+              sys.exit(1)
+          print(f"OK: Datei gefunden: {file}")
+
+      readme_text = Path("INFOGRAFIK_README.md").read_text(encoding="utf-8")
+
+      required_sections = [
+          "Aufgabe #1",
+          "Aufgabe #2",
+          "Verwendete Quellen",
+          "Rollenverteilung",
+          "Infrastructure as Code",
+      ]
+
+      missing_sections = [
+          section for section in required_sections
+          if section not in readme_text
+      ]
+
+      if missing_sections:
+          print("FEHLER: Im Begleitdokument fehlen wichtige Abschnitte:")
+          for section in missing_sections:
+              print(f"- {section}")
+          sys.exit(1)
+
+      print("OK: Wichtige Abschnitte im Begleitdokument gefunden.")
+
+      infographic = Path("Terraformers_CloudInfographic_IaC.png")
+
+      if not infographic.exists():
+          print("HINWEIS: Die Infografik-PNG ist noch nicht vorhanden.")
+          print("Das ist aktuell erlaubt, weil die Infografik noch nicht final ist.")
+          sys.exit(0)
+
+      png_bytes = infographic.read_bytes()
+
+      if png_bytes[:8] != b"\x89PNG\r\n\x1a\n":
+          print("FEHLER: Die Infografik ist keine gültige PNG-Datei.")
+          sys.exit(1)
+
+      width, height = struct.unpack(">II", png_bytes[16:24])
+      print(f"Gefundene Bildgröße: {width} x {height} px")
+
+      if width < 1500 or height < 2000:
+          print("FEHLER: Die Infografik ist zu klein.")
+          print("Gefordert sind mindestens 1500 x 2000 px.")
+          sys.exit(1)
+
+      print("OK: Infografik erfüllt die Mindestgröße.")
+      print("Alle Prüfungen erfolgreich.")
+      PY
+
+# ---------------------------------------------------------------
+# 1b) Terraform Syntax/Formatierung pruefen (ohne AWS-Zugriff)
+#     (laeuft auch in MR-Pipelines)
+# ---------------------------------------------------------------
+validate_terraform:
+  stage: validate
+  script:
+    - export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+    - terraform -version
+    - terraform -chdir=infra/bootstrap/ecr init -backend=false
+    - terraform -chdir=infra/bootstrap/ecr validate
+    - terraform -chdir=infra/platform init -backend=false
+    - terraform -chdir=infra/platform validate
+    - terraform fmt -check -recursive infra/ || echo "Hinweis - terraform fmt wuerde Dateien umformatieren"
+
+# ---------------------------------------------------------------
+# 2) ECR Repository erstellen (idempotent)
+# ---------------------------------------------------------------
+bootstrap-ecr:
+  stage: bootstrap-ecr
+  extends: .terraform-base
+  rules: !reference [.deploy-rules, rules]
+  variables:
+    TF_DIR: infra/bootstrap/ecr
+    TF_STATE_NAME: ecr
+  script:
+    - terraform apply -auto-approve
+    - echo "ECR_REPO_URL=$(terraform output -raw ecr_repository_url)" >> ../../../build.env
+  artifacts:
+    reports:
+      dotenv: build.env
+
+# ---------------------------------------------------------------
+# 3) Docker Image bauen und nach ECR pushen
+#    (Docker Desktop muss auf dem Runner-Mac laufen!)
+# ---------------------------------------------------------------
+build-image:
+  stage: build-image
+  rules: !reference [.deploy-rules, rules]
+  needs: ["bootstrap-ecr"]
+  before_script:
+    - export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+    - docker info > /dev/null 2>&1 || (echo "FEHLER - Docker-Daemon laeuft nicht!" && exit 1)
+  script:
+    - aws ecr get-login-password --region $AWS_DEFAULT_REGION
+      | docker login --username AWS --password-stdin $ECR_REPO_URL
+    # --platform linux/amd64 ist PFLICHT auf Apple-Silicon-Macs,
+    # sonst kann die x86-EC2-Instanz das ARM-Image nicht starten!
+    - docker build --platform linux/amd64 -t $ECR_REPO_NAME:$IMAGE_TAG ./app
+    - docker tag $ECR_REPO_NAME:$IMAGE_TAG $ECR_REPO_URL:$IMAGE_TAG
+    - docker push $ECR_REPO_URL:$IMAGE_TAG
+    - echo "IMAGE_URI=$ECR_REPO_URL:$IMAGE_TAG" >> build.env
+  artifacts:
+    reports:
+      dotenv: build.env
+
+# ---------------------------------------------------------------
+# 4) Terraform Plan fuer die Plattform
+# ---------------------------------------------------------------
+plan-platform:
+  stage: plan-platform
+  extends: .terraform-base
+  rules: !reference [.deploy-rules, rules]
+  variables:
+    TF_DIR: infra/platform
+    TF_STATE_NAME: platform
+  needs: ["build-image"]
+  script:
+    - terraform plan -var="image_uri=$IMAGE_URI" -out=plan.tfplan
+  artifacts:
+    paths:
+      - infra/platform/plan.tfplan
+    expire_in: 1 hour
+
+# ---------------------------------------------------------------
+# 5) Apply - bewusst MANUELL (kontrollierte Demo, keine
+#    unbeabsichtigten Kosten)
+# ---------------------------------------------------------------
+apply-platform:
+  stage: apply-platform
+  extends: .terraform-base
+  rules: !reference [.deploy-rules-manual, rules]
+  variables:
+    TF_DIR: infra/platform
+    TF_STATE_NAME: platform
+  needs: ["plan-platform", "build-image"]
+  script:
+    - terraform apply plan.tfplan
+    - echo "ALB_URL=$(terraform output -raw alb_url)" >> ../../build.env
+  artifacts:
+    reports:
+      dotenv: build.env
+
+# ---------------------------------------------------------------
+# 6) Smoke Test: /health muss 200 + "ok" liefern
+#    (mit Retries, weil EC2-Bootstrapping 2-3 Minuten dauert)
+# ---------------------------------------------------------------
+smoke-test:
+  stage: smoke-test
+  rules: !reference [.deploy-rules, rules]
+  needs: ["apply-platform"]
+  script:
+    - echo "Teste $ALB_URL/health ..."
+    - |
+      for i in $(seq 1 30); do
+        if curl -sf "$ALB_URL/health" | grep -q '"status":"ok"'; then
+          echo "Smoke Test erfolgreich!"
+          exit 0
+        fi
+        echo "Versuch $i/30 - warte 10s (Instanzen booten noch)..."
+        sleep 10
+      done
+      echo "Smoke Test fehlgeschlagen"
+      exit 1
+
+# ---------------------------------------------------------------
+# 7) Destroy - MANUELL, erst nach der Praesentation
+# ---------------------------------------------------------------
+destroy-platform:
+  stage: destroy-platform
+  extends: .terraform-base
+  rules: !reference [.deploy-rules-manual, rules]
+  variables:
+    TF_DIR: infra/platform
+    TF_STATE_NAME: platform
+  needs: ["build-image"]
+  script:
+    - terraform destroy -auto-approve -var="image_uri=$IMAGE_URI"

@@ -151,7 +151,7 @@ Issues bilden Aufgaben ab; die Historie dient als Audit-Trail.
 | GitLab-Workflow & Repository-Pflege | Tnne |
 ---
 
-## 6. Kurze Reflexion (Entwurf — bitte an eure Erfahrung anpassen)
+## 6. Kurze Reflexion
 
 **Was war herausfordernd?** Die größte Herausforderung war die Reduktion: ein komplexes,
 mehrschichtiges Thema (deklarativer Workflow, State, Idempotenz, GitOps, Tool-Vergleich)
