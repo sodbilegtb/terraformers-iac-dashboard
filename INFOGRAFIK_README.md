@@ -141,7 +141,7 @@ Issues bilden Aufgaben ab; die Historie dient als Audit-Trail.
 
 ---
 
-## 5. Aufgabenverteilung im Team
+## 5. Rollenverteilung 
 
 | Rolle | Verantwortlich |
 |---|---|
