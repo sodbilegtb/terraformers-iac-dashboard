@@ -1,6 +1,4 @@
 // Team Terraformers - Dashboard App
-// Die App ist bewusst einfach: Sie dient nur als sichtbarer Nachweis,
-// dass die Terraform-Infrastruktur (EC2, ECR, S3, ALB) funktioniert.
 
 const express = require("express");
 const app = express();
