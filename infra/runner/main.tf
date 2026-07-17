@@ -1,11 +1,3 @@
-# GitLab Runner auf EC2 - selbst Infrastructure as Code.
-# Laeuft im Default-VPC des Accounts (bewusst getrennt von der Projekt-VPC,
-# damit der Runner die Plattform unabhaengig erstellen/zerstoeren kann).
-#
-# Der Runner bekommt eine IAM Role -> KEINE AWS Access Keys in GitLab noetig!
-#
-# Nach der Praesentation: terraform destroy nicht vergessen.
-
 terraform {
   required_version = ">= 1.5"
 
@@ -28,7 +20,6 @@ provider "aws" {
   }
 }
 
-# --- Default-VPC verwenden (einfach, kein eigenes Netz noetig) ---
 data "aws_vpc" "default" {
   default = true
 }
